@@ -27,8 +27,8 @@ const Label: React.FC<{ text: string; style?: React.CSSProperties }> = ({
 );
 
 // Visual guide for platform safe zones. Rendered in its own Sequence so it
-// appears as a dedicated timeline track that can be toggled off before the
-// final render.
+// appears as a dedicated timeline track that can be toggled off in Studio.
+// MarketingStory leaves it out of renders.
 export const SafeZoneOverlay: React.FC<{ safeZone?: SafeZone }> = ({
   safeZone = SAFE_ZONES[DEFAULT_PLATFORM],
 }) => {

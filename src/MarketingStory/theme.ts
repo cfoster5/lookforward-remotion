@@ -8,9 +8,11 @@
 //   and Following/For You header), bottom 420px (username, caption, audio
 //   ticker, and bottom nav), left 60px (edge buffer), and right 165px (avatar,
 //   like, comment, share, and audio buttons). TikTok only publishes safe zones
-//   for ads; top and right follow the UI drawn in its in-feed ad templates, and
-//   bottom is a judgment call (the ad template's 660px also allows for an ad
-//   button and a four-line caption).
+//   for ads, and only the top matches its in-feed ad template. The template
+//   reserves more elsewhere: 660px at the bottom (which also allows for an ad
+//   button and a four-line caption), 120px on each side, and 300px on the right
+//   below y=840. Our right value covers just the button icons as drawn, with no
+//   buffer for phones that crop the sides, so check text on a real device.
 
 export const CANVAS_WIDTH = 1080;
 export const CANVAS_HEIGHT = 1920;

@@ -6,10 +6,10 @@ import {
   Img,
   OffthreadVideo,
   Sequence,
-  getRemotionEnvironment,
   interpolate,
   staticFile,
   useCurrentFrame,
+  useRemotionEnvironment,
   useVideoConfig,
 } from "remotion";
 import { SafeZoneOverlay } from "./SafeZoneOverlay";
@@ -93,8 +93,9 @@ export type MarketingStoryProps = {
 const STACK_GAP = 56;
 
 // Recordings render 7.5% larger than their safe-fit size, scaled from the
-// center so the extra height bleeds equally into the top and bottom no-go zones
-// while staying vertically centered.
+// center. The extra height goes into the headline gap (or the top no-go zone when
+// there is no headline) and, unless space is reserved for fine print, the bottom
+// no-go zone.
 const RECORDING_SCALE = 1.075;
 
 // Gap between the recording and its fine print.
@@ -102,7 +103,8 @@ const FINE_PRINT_GAP = 24;
 
 // Space to leave under the recording so that, after scaling, its fine print
 // still ends inside the safe zone. Covers the most the recording can bleed
-// downward plus the scaled gap and one line of fine print.
+// downward plus the scaled gap and one line of fine print; longer fine print
+// that wraps needs more room.
 const getFinePrintReserve = (safeZone: SafeZone) =>
   Math.ceil(
     (safeZone.height * (RECORDING_SCALE - 1)) / 2 +
@@ -211,8 +213,8 @@ const Scene: React.FC<{
             alignItems: "center",
             justifyContent: "center",
             // Recording + fine print scale together from the center, so the
-            // growth bleeds into both no-go zones and the fine print stays
-            // directly beneath the recording.
+            // fine print stays directly beneath the recording (see
+            // RECORDING_SCALE for where the growth goes).
             scale: `${RECORDING_SCALE}`,
             transformOrigin: "center",
             opacity,
@@ -454,6 +456,7 @@ export const MarketingStory: React.FC<MarketingStoryProps> = ({
   recordingAspect,
   scenes,
 }) => {
+  const { isStudio, isRendering } = useRemotionEnvironment();
   const safeZone = SAFE_ZONES[platform];
 
   // Lay scenes out back-to-back on the timeline.
@@ -502,12 +505,12 @@ export const MarketingStory: React.FC<MarketingStoryProps> = ({
         </Sequence>
       ))}
       {/* Safe-zone guide: shown as its own timeline track in Studio (toggle
-          its eye to hide), but never included in a CLI/production render. */}
-      {getRemotionEnvironment().isRendering ? null : (
+          its eye to hide), but never included in a render or a Player. */}
+      {isStudio && !isRendering ? (
         <Sequence name="Safe zone guide">
           <SafeZoneOverlay safeZone={safeZone} />
         </Sequence>
-      )}
+      ) : null}
     </AbsoluteFill>
   );
 };
