@@ -8,11 +8,13 @@ import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
   IPHONE_ASPECT,
+  type Platform,
 } from "./MarketingStory/theme";
 
 const FPS = 30;
 
-const defaultProps: MarketingStoryProps = {
+const createDefaultProps = (platform: Platform): MarketingStoryProps => ({
+  platform,
   iconSrc: "icon.png",
   recordingSrc: "recording.mp4",
   recordingAspect: IPHONE_ASPECT,
@@ -33,7 +35,11 @@ const defaultProps: MarketingStoryProps = {
     },
     {
       type: "copy",
-      headline: "Organize your favorites\nwith lists.",
+      // Break earlier on TikTok to keep the line clear of its right-hand buttons.
+      headline:
+        platform === "tiktok"
+          ? "Organize your\nfavorites with lists."
+          : "Organize your favorites\nwith lists.",
       durationInFrames: 120,
     },
     {
@@ -86,7 +92,10 @@ const defaultProps: MarketingStoryProps = {
       durationInFrames: 120,
     },
   ],
-};
+});
+
+const defaultProps = createDefaultProps("instagram");
+const tiktokDefaultProps = createDefaultProps("tiktok");
 
 const sumSceneFrames = (props: MarketingStoryProps) =>
   props.scenes.reduce((total, scene) => total + scene.durationInFrames, 0);
@@ -102,6 +111,18 @@ export const RemotionRoot: React.FC = () => {
         width={CANVAS_WIDTH}
         height={CANVAS_HEIGHT}
         defaultProps={defaultProps}
+        calculateMetadata={({ props }) => ({
+          durationInFrames: Math.max(1, sumSceneFrames(props)),
+        })}
+      />
+      <Composition
+        id="MarketingStoryTikTok"
+        component={MarketingStory}
+        durationInFrames={sumSceneFrames(tiktokDefaultProps)}
+        fps={FPS}
+        width={CANVAS_WIDTH}
+        height={CANVAS_HEIGHT}
+        defaultProps={tiktokDefaultProps}
         calculateMetadata={({ props }) => ({
           durationInFrames: Math.max(1, sumSceneFrames(props)),
         })}
