@@ -1,12 +1,6 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
-import {
-  SAFE_HEIGHT,
-  SAFE_WIDTH,
-  SAFE_ZONE_BOTTOM,
-  SAFE_ZONE_SIDE,
-  SAFE_ZONE_TOP,
-} from "./theme";
+import { DEFAULT_PLATFORM, SAFE_ZONES, type SafeZone } from "./theme";
 
 const NO_GO_FILL = "rgba(255, 40, 90, 0.28)";
 const SAFE_BORDER = "rgba(80, 220, 120, 0.9)";
@@ -32,10 +26,14 @@ const Label: React.FC<{ text: string; style?: React.CSSProperties }> = ({
   </span>
 );
 
-// Visual guide for Instagram Story safe zones. Rendered in its own Sequence so
-// it appears as a dedicated timeline track that can be toggled off before the
+// Visual guide for platform safe zones. Rendered in its own Sequence so it
+// appears as a dedicated timeline track that can be toggled off before the
 // final render.
-export const SafeZoneOverlay: React.FC = () => {
+export const SafeZoneOverlay: React.FC<{ safeZone?: SafeZone }> = ({
+  safeZone = SAFE_ZONES[DEFAULT_PLATFORM],
+}) => {
+  const showRightLabel = safeZone.right !== safeZone.left;
+
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       {/* Top no-go zone */}
@@ -45,7 +43,7 @@ export const SafeZoneOverlay: React.FC = () => {
           top: 0,
           left: 0,
           right: 0,
-          height: SAFE_ZONE_TOP,
+          height: safeZone.top,
           background: NO_GO_FILL,
         }}
       />
@@ -56,7 +54,7 @@ export const SafeZoneOverlay: React.FC = () => {
           bottom: 0,
           left: 0,
           right: 0,
-          height: SAFE_ZONE_BOTTOM,
+          height: safeZone.bottom,
           background: NO_GO_FILL,
         }}
       />
@@ -64,10 +62,10 @@ export const SafeZoneOverlay: React.FC = () => {
       <div
         style={{
           position: "absolute",
-          top: SAFE_ZONE_TOP,
-          bottom: SAFE_ZONE_BOTTOM,
+          top: safeZone.top,
+          bottom: safeZone.bottom,
           left: 0,
-          width: SAFE_ZONE_SIDE,
+          width: safeZone.left,
           background: NO_GO_FILL,
         }}
       />
@@ -75,10 +73,10 @@ export const SafeZoneOverlay: React.FC = () => {
       <div
         style={{
           position: "absolute",
-          top: SAFE_ZONE_TOP,
-          bottom: SAFE_ZONE_BOTTOM,
+          top: safeZone.top,
+          bottom: safeZone.bottom,
           right: 0,
-          width: SAFE_ZONE_SIDE,
+          width: safeZone.right,
           background: NO_GO_FILL,
         }}
       />
@@ -87,10 +85,10 @@ export const SafeZoneOverlay: React.FC = () => {
       <div
         style={{
           position: "absolute",
-          top: SAFE_ZONE_TOP,
-          left: SAFE_ZONE_SIDE,
-          width: SAFE_WIDTH,
-          height: SAFE_HEIGHT,
+          top: safeZone.top,
+          left: safeZone.left,
+          width: safeZone.width,
+          height: safeZone.height,
           border: `3px dashed ${SAFE_BORDER}`,
           boxSizing: "border-box",
         }}
@@ -98,17 +96,28 @@ export const SafeZoneOverlay: React.FC = () => {
 
       {/* Labels */}
       <Label
-        text={`Top no-go · ${SAFE_ZONE_TOP}px`}
-        style={{ top: SAFE_ZONE_TOP - 40, left: SAFE_ZONE_SIDE + 8 }}
+        text={`Top no-go · ${safeZone.top}px`}
+        style={{ top: safeZone.top - 40, left: safeZone.left + 8 }}
       />
       <Label
-        text={`Bottom no-go · ${SAFE_ZONE_BOTTOM}px`}
-        style={{ bottom: SAFE_ZONE_BOTTOM + 12, left: SAFE_ZONE_SIDE + 8 }}
+        text={`Bottom no-go · ${safeZone.bottom}px`}
+        style={{ bottom: safeZone.bottom + 12, left: safeZone.left + 8 }}
       />
       <Label
-        text={`Safe ${SAFE_WIDTH}×${SAFE_HEIGHT}`}
-        style={{ top: SAFE_ZONE_TOP + 12, left: SAFE_ZONE_SIDE + 8 }}
+        text={`${safeZone.label} · Safe ${safeZone.width}×${safeZone.height}`}
+        style={{ top: safeZone.top + 12, left: safeZone.left + 8 }}
       />
+      {showRightLabel ? (
+        <Label
+          text={`Right no-go · ${safeZone.right}px`}
+          style={{
+            top: safeZone.top + safeZone.height / 2,
+            right: safeZone.right / 2 - 16,
+            writingMode: "vertical-rl",
+            transform: "translateY(-50%)",
+          }}
+        />
+      ) : null}
     </AbsoluteFill>
   );
 };

@@ -1,24 +1,70 @@
-// Shared design tokens for Instagram Story marketing videos.
+// Shared design tokens for vertical marketing videos (1080x1920).
 //
-// Instagram Stories canvas: 1080x1920.
-// 2025 safe zones: keep meaningful content out of the top and bottom 250px
-// "no-go" zones, and ~64px in from each side (avoids the profile row, caption,
-// and the right-hand action buttons). Everything visible must live inside the
-// resulting safe box.
+// Platform safe zones (1080x1920 canvas):
+// - Instagram Stories: keep meaningful content out of the top and bottom 250px
+//   "no-go" zones, and ~64px in from each side (avoids the profile row, caption,
+//   and edge clipping).
+// - TikTok (organic): keep meaningful content out of the top 240px (status bar
+//   and Following/For You header), bottom 420px (username, caption, audio
+//   ticker, and bottom nav), left 60px (edge buffer), and right 165px (avatar,
+//   like, comment, share, and audio buttons). TikTok only publishes safe zones
+//   for ads; top and right follow the UI drawn in its in-feed ad templates, and
+//   bottom is a judgment call (the ad template's 660px also allows for an ad
+//   button and a four-line caption).
 
 export const CANVAS_WIDTH = 1080;
 export const CANVAS_HEIGHT = 1920;
 
-// Vertical no-go zones (top and bottom).
-export const SAFE_ZONE_TOP = 250;
-export const SAFE_ZONE_BOTTOM = 250;
+export type Platform = "instagram" | "tiktok";
 
-// Horizontal margins.
-export const SAFE_ZONE_SIDE = 64;
+export type SafeZone = {
+  label: string;
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+  width: number;
+  height: number;
+  // Symmetric horizontal inset used to keep centered layouts optically centered
+  // on the canvas while clearing the wider of the left/right no-go zones.
+  centeredSide: number;
+  centeredWidth: number;
+  // Keep fine print above the bottom no-go zone (shrinking the recording to make
+  // room) instead of letting it hang into the zone.
+  finePrintInside: boolean;
+};
 
-// Usable safe area.
-export const SAFE_HEIGHT = CANVAS_HEIGHT - SAFE_ZONE_TOP - SAFE_ZONE_BOTTOM; // 1420
-export const SAFE_WIDTH = CANVAS_WIDTH - SAFE_ZONE_SIDE * 2; // 952
+const createSafeZone = (
+  label: string,
+  margins: { top: number; bottom: number; left: number; right: number },
+  { finePrintInside }: { finePrintInside: boolean },
+): SafeZone => {
+  const centeredSide = Math.max(margins.left, margins.right);
+  return {
+    label,
+    ...margins,
+    width: CANVAS_WIDTH - margins.left - margins.right,
+    height: CANVAS_HEIGHT - margins.top - margins.bottom,
+    centeredSide,
+    centeredWidth: CANVAS_WIDTH - centeredSide * 2,
+    finePrintInside,
+  };
+};
+
+export const DEFAULT_PLATFORM: Platform = "instagram";
+
+export const SAFE_ZONES: Record<Platform, SafeZone> = {
+  instagram: createSafeZone(
+    "Instagram Story",
+    { top: 250, bottom: 250, left: 64, right: 64 },
+    { finePrintInside: false },
+  ),
+  tiktok: createSafeZone(
+    "TikTok",
+    { top: 240, bottom: 420, left: 60, right: 165 },
+    { finePrintInside: true },
+  ),
+};
 
 // Brand gradient (same as trakt-rewind).
 export const BACKGROUND_GRADIENT =

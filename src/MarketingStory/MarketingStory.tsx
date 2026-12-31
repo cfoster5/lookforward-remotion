@@ -15,14 +15,14 @@ import {
 import { SafeZoneOverlay } from "./SafeZoneOverlay";
 import {
   BACKGROUND_GRADIENT,
+  DEFAULT_PLATFORM,
   FINE_PRINT_STYLE,
   HEADLINE_STYLE,
   RECORDING_RADIUS,
   RECORDING_SHADOW,
-  SAFE_WIDTH,
-  SAFE_ZONE_BOTTOM,
-  SAFE_ZONE_SIDE,
-  SAFE_ZONE_TOP,
+  SAFE_ZONES,
+  type Platform,
+  type SafeZone,
 } from "./theme";
 
 // A scene showing the app icon centered, with optional copy above/below.
@@ -77,6 +77,8 @@ export type SceneConfig =
   | CopySceneConfig;
 
 export type MarketingStoryProps = {
+  // Target social platform controlling the safe-zone margins and guide overlay.
+  platform?: Platform;
   // Path to the app icon, relative to public/.
   iconSrc: string;
   // Path to the iPhone simulator recording, relative to public/.
@@ -95,6 +97,20 @@ const STACK_GAP = 56;
 // while staying vertically centered.
 const RECORDING_SCALE = 1.075;
 
+// Gap between the recording and its fine print.
+const FINE_PRINT_GAP = 24;
+
+// Space to leave under the recording so that, after scaling, its fine print
+// still ends inside the safe zone. Covers the most the recording can bleed
+// downward plus the scaled gap and one line of fine print.
+const getFinePrintReserve = (safeZone: SafeZone) =>
+  Math.ceil(
+    (safeZone.height * (RECORDING_SCALE - 1)) / 2 +
+      (FINE_PRINT_GAP +
+        FINE_PRINT_STYLE.fontSize * FINE_PRINT_STYLE.lineHeight) *
+        RECORDING_SCALE,
+  );
+
 const Scene: React.FC<{
   headline: string;
   recordingSrc: string;
@@ -103,6 +119,7 @@ const Scene: React.FC<{
   trimAfter?: number;
   finePrint?: string;
   noEntrance?: boolean;
+  safeZone: SafeZone;
 }> = ({
   headline,
   recordingSrc,
@@ -111,6 +128,7 @@ const Scene: React.FC<{
   trimAfter,
   finePrint,
   noEntrance,
+  safeZone,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -118,6 +136,10 @@ const Scene: React.FC<{
   const hasHeadline = headline.trim().length > 0;
   const hasFinePrint = (finePrint ?? "").trim().length > 0;
   const gap = hasHeadline ? STACK_GAP : 0;
+  const finePrintReserve =
+    hasFinePrint && safeZone.finePrintInside
+      ? getFinePrintReserve(safeZone)
+      : 0;
 
   // Entrance: gentle rise + fade over the first ~0.6s of the scene. Kept inline
   // in the style props (with individual `translate`) so the motion stays
@@ -141,10 +163,10 @@ const Scene: React.FC<{
       <div
         style={{
           position: "absolute",
-          top: SAFE_ZONE_TOP,
-          bottom: SAFE_ZONE_BOTTOM,
-          left: SAFE_ZONE_SIDE,
-          right: SAFE_ZONE_SIDE,
+          top: safeZone.top,
+          bottom: safeZone.bottom,
+          left: safeZone.centeredSide,
+          right: safeZone.centeredSide,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -182,6 +204,7 @@ const Scene: React.FC<{
             position: "relative",
             flexGrow: 1,
             minHeight: 0,
+            marginBottom: finePrintReserve,
             width: "100%",
             display: "flex",
             flexDirection: "column",
@@ -202,7 +225,7 @@ const Scene: React.FC<{
               flexGrow: 1,
               flexShrink: 1,
               minHeight: 0,
-              maxWidth: SAFE_WIDTH,
+              maxWidth: safeZone.centeredWidth,
               borderRadius: RECORDING_RADIUS,
               overflow: "hidden",
               boxShadow: RECORDING_SHADOW,
@@ -234,7 +257,8 @@ const Scene: React.FC<{
             )}
           </div>
           {/* Hung just below the recording (out of flow) so it doesn't shrink
-              the recording — keeps its size identical to fine-print-less scenes. */}
+              the recording — keeps its size identical to fine-print-less scenes,
+              unless the platform needs it inside (see finePrintReserve). */}
           {hasFinePrint ? (
             <p
               style={{
@@ -242,7 +266,7 @@ const Scene: React.FC<{
                 top: "100%",
                 left: 0,
                 right: 0,
-                marginTop: 24,
+                marginTop: FINE_PRINT_GAP,
                 textAlign: "center",
                 ...FINE_PRINT_STYLE,
               }}
@@ -265,7 +289,8 @@ const IconScene: React.FC<{
   caption: string;
   cta?: string;
   dimIntro?: boolean;
-}> = ({ iconSrc, caption, cta, dimIntro }) => {
+  safeZone: SafeZone;
+}> = ({ iconSrc, caption, cta, dimIntro, safeZone }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
@@ -313,10 +338,10 @@ const IconScene: React.FC<{
       <div
         style={{
           position: "absolute",
-          top: SAFE_ZONE_TOP,
-          bottom: SAFE_ZONE_BOTTOM,
-          left: SAFE_ZONE_SIDE,
-          right: SAFE_ZONE_SIDE,
+          top: safeZone.top,
+          bottom: safeZone.bottom,
+          left: safeZone.centeredSide,
+          right: safeZone.centeredSide,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -328,7 +353,7 @@ const IconScene: React.FC<{
           <h2
             style={{
               margin: 0,
-              maxWidth: SAFE_WIDTH,
+              maxWidth: safeZone.centeredWidth,
               textAlign: "center",
               textWrap: "balance",
               whiteSpace: "pre-line",
@@ -355,7 +380,7 @@ const IconScene: React.FC<{
           <h2
             style={{
               margin: 0,
-              maxWidth: SAFE_WIDTH,
+              maxWidth: safeZone.centeredWidth,
               textAlign: "center",
               textWrap: "balance",
               whiteSpace: "pre-line",
@@ -372,10 +397,11 @@ const IconScene: React.FC<{
   );
 };
 
-const CopyScene: React.FC<{ headline: string; noEntrance?: boolean }> = ({
-  headline,
-  noEntrance,
-}) => {
+const CopyScene: React.FC<{
+  headline: string;
+  noEntrance?: boolean;
+  safeZone: SafeZone;
+}> = ({ headline, noEntrance, safeZone }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -400,13 +426,13 @@ const CopyScene: React.FC<{ headline: string; noEntrance?: boolean }> = ({
         background: BACKGROUND_GRADIENT,
         alignItems: "center",
         justifyContent: "center",
-        padding: `${SAFE_ZONE_TOP}px ${SAFE_ZONE_SIDE}px ${SAFE_ZONE_BOTTOM}px`,
+        padding: `${safeZone.top}px ${safeZone.centeredSide}px ${safeZone.bottom}px`,
       }}
     >
       <h1
         style={{
           margin: 0,
-          maxWidth: SAFE_WIDTH,
+          maxWidth: safeZone.centeredWidth,
           textAlign: "center",
           textWrap: "balance",
           whiteSpace: "pre-line",
@@ -422,11 +448,14 @@ const CopyScene: React.FC<{ headline: string; noEntrance?: boolean }> = ({
 };
 
 export const MarketingStory: React.FC<MarketingStoryProps> = ({
+  platform = DEFAULT_PLATFORM,
   iconSrc,
   recordingSrc,
   recordingAspect,
   scenes,
 }) => {
+  const safeZone = SAFE_ZONES[platform];
+
   // Lay scenes out back-to-back on the timeline.
   let start = 0;
   const placed = scenes.map((scene) => {
@@ -450,11 +479,13 @@ export const MarketingStory: React.FC<MarketingStoryProps> = ({
               caption={scene.caption}
               cta={scene.cta}
               dimIntro={scene.dimIntro}
+              safeZone={safeZone}
             />
           ) : scene.type === "copy" ? (
             <CopyScene
               headline={scene.headline}
               noEntrance={scene.noEntrance}
+              safeZone={safeZone}
             />
           ) : (
             <Scene
@@ -465,6 +496,7 @@ export const MarketingStory: React.FC<MarketingStoryProps> = ({
               trimAfter={scene.trimAfter}
               finePrint={scene.finePrint}
               noEntrance={scene.noEntrance}
+              safeZone={safeZone}
             />
           )}
         </Sequence>
@@ -472,8 +504,8 @@ export const MarketingStory: React.FC<MarketingStoryProps> = ({
       {/* Safe-zone guide: shown as its own timeline track in Studio (toggle
           its eye to hide), but never included in a CLI/production render. */}
       {getRemotionEnvironment().isRendering ? null : (
-        <Sequence name={" "} hidden>
-          <SafeZoneOverlay />
+        <Sequence name="Safe zone guide">
+          <SafeZoneOverlay safeZone={safeZone} />
         </Sequence>
       )}
     </AbsoluteFill>

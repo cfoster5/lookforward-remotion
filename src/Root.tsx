@@ -13,6 +13,7 @@ import {
 const FPS = 30;
 
 const defaultProps: MarketingStoryProps = {
+  platform: "instagram",
   iconSrc: "icon.png",
   recordingSrc: "recording.mp4",
   recordingAspect: IPHONE_ASPECT,
@@ -88,6 +89,11 @@ const defaultProps: MarketingStoryProps = {
   ],
 };
 
+const tiktokDefaultProps: MarketingStoryProps = {
+  ...defaultProps,
+  platform: "tiktok",
+};
+
 const sumSceneFrames = (props: MarketingStoryProps) =>
   props.scenes.reduce((total, scene) => total + scene.durationInFrames, 0);
 
@@ -102,6 +108,18 @@ export const RemotionRoot: React.FC = () => {
         width={CANVAS_WIDTH}
         height={CANVAS_HEIGHT}
         defaultProps={defaultProps}
+        calculateMetadata={({ props }) => ({
+          durationInFrames: Math.max(1, sumSceneFrames(props)),
+        })}
+      />
+      <Composition
+        id="MarketingStoryTikTok"
+        component={MarketingStory}
+        durationInFrames={sumSceneFrames(tiktokDefaultProps)}
+        fps={FPS}
+        width={CANVAS_WIDTH}
+        height={CANVAS_HEIGHT}
+        defaultProps={tiktokDefaultProps}
         calculateMetadata={({ props }) => ({
           durationInFrames: Math.max(1, sumSceneFrames(props)),
         })}
